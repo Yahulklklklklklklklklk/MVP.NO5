@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% block title %}审计日志 - 开源威胁情报智能分级搜索平台{% endblock %}
+
+{% block content %}
+<section class="portal-page">
+  <div class="portal-page-kicker">Threat Intelligence Search Platform</div>
+  <h1 class="portal-page-title">审计日志</h1>
+  <p class="portal-page-desc">
+    查看最近系统关键操作记录，覆盖登录、查询、批量查询以及后台管理动作。
+  </p>
+
+  <div class="portal-stat-grid portal-stat-grid-3">
+    <article class="portal-stat-card">
+      <div class="portal-stat-label">最近日志数</div>
+      <div class="portal-stat-value">{{ total if total is defined else logs|length }}</div>
+    </article>
+    <article class="portal-stat-card">
+      <div class="portal-stat-label">涉及用户</div>
+      <div class="portal-stat-value">
+        {% if user_map %}{{ user_map|length }}{% else %}0{% endif %}
+      </div>
+    </article>
+    <article class="portal-stat-card">
+      <div class="portal-stat-label">最近动作</div>
+      <div class="portal-stat-value">
+        {% if logs and logs|length > 0 %}{{ logs[0].action }}{% else %}-{% endif %}
+      </div>
+    </article>
+  </div>
+
+  <section class="portal-card">
+    <div class="portal-card-head">
+      <h2 class="portal-card-title">审计记录</h2>
+      <p class="portal-card-desc">
+        每页展示 20 条，按时间倒序显示，支持查看动作类型、详细内容和本地时间。
+      </p>
+    </div>
+
+    {% if logs %}
+    <div class="portal-table-wrap">
+      <table class="portal-table">
+        <thead>
+          <tr>
+            <th>序号</th>
+            <th>操作用户</th>
+            <th>动作</th>
+            <th>详情</th>
+            <th>时间</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for log in logs %}
+          <tr>
+            <td>
+              {% if log.display_index is defined %}
+                {{ log.display_index }}
+              {% elif page is defined and per_page is defined %}
+                {{ (page - 1) * per_page + loop.index }}
+              {% else %}
+                {{ loop.index }}
+              {% endif %}
+            </td>
+            <td>{{ user_map.get(log.user_id, "-") if user_map else "-" }}</td>
+            <td>{{ log.action }}</td>
+            <td style="max-width: 420px; word-break: break-word; line-height: 1.7;">
+              {{ log.detail or "-" }}
+            </td>
+            <td>{{ log.created_at_display if log.created_at_display is defined else log.created_at }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    {% if total_pages is defined and total_pages > 1 %}
+    <div class="portal-pagination">
+      <div class="portal-pagination-meta">第 {{ page }} / {{ total_pages }} 页，共 {{ total }} 条</div>
+      <div class="portal-pagination-actions">
+        <a class="portal-btn portal-btn-secondary {% if not has_prev %}is-disabled{% endif %}" href="/admin/audit-logs?page=1">首页</a>
+        <a class="portal-btn portal-btn-secondary {% if not has_prev %}is-disabled{% endif %}" href="/admin/audit-logs?page={{ prev_page if has_prev else page }}">上一页</a>
+        <span class="portal-pagination-current">{{ page }}</span>
+        <a class="portal-btn portal-btn-secondary {% if not has_next %}is-disabled{% endif %}" href="/admin/audit-logs?page={{ next_page if has_next else page }}">下一页</a>
+        <a class="portal-btn portal-btn-secondary {% if not has_next %}is-disabled{% endif %}" href="/admin/audit-logs?page={{ total_pages }}">末页</a>
+      </div>
+    </div>
+    {% endif %}
+
+    {% else %}
+    <div class="portal-empty-state">当前暂无审计日志记录。</div>
+    {% endif %}
+  </section>
+</section>
+{% endblock %}

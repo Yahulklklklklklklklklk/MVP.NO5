@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}开源威胁情报智能分级搜索平台{% endblock %}</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  {% set current_path = request.url.path %}
+
+  <header class="site-header">
+    <div class="site-header-inner">
+      <div class="site-brand">
+        <div class="site-brand-logo">TI</div>
+        <div class="site-brand-text">
+          <div class="site-brand-title">威胁情报搜索平台</div>
+          <div class="site-brand-subtitle">Threat Intelligence Search</div>
+        </div>
+      </div>
+
+      <nav class="site-nav">
+        <a class="site-nav-link {% if current_path == '/' %}active{% endif %}" href="/">首页</a>
+        <a class="site-nav-link {% if current_path.startswith('/history') %}active{% endif %}" href="/history">查询历史</a>
+        <a class="site-nav-link {% if current_path.startswith('/admin/sources') %}active{% endif %}" href="/admin/sources">情报源管理</a>
+        <a class="site-nav-link {% if current_path.startswith('/admin/users') %}active{% endif %}" href="/admin/users">用户管理</a>
+        <a class="site-nav-link {% if current_path.startswith('/admin/audit-logs') %}active{% endif %}" href="/admin/audit-logs">审计日志</a>
+      </nav>
+
+      <div class="site-user">
+        {% if user %}
+        <div class="site-user-card">
+          <div class="site-user-avatar">{{ user.username[:1]|upper }}</div>
+          <div class="site-user-meta">
+            <div class="site-user-name">{{ user.username }}</div>
+            <div class="site-user-role">
+              {% if user.role == 'admin' %}
+                管理员
+              {% elif user.role == 'analyst' %}
+                分析员
+              {% else %}
+                {{ user.role }}
+              {% endif %}
+            </div>
+          </div>
+        </div>
+        <a class="site-user-logout" href="/logout">退出</a>
+        {% else %}
+        <a class="site-user-login" href="/login">登录</a>
+        {% endif %}
+      </div>
+    </div>
+  </header>
+
+  <main class="page-shell">
+    {% block content %}{% endblock %}
+  </main>
+
+  {% block extra_scripts %}{% endblock %}
+</body>
+</html>

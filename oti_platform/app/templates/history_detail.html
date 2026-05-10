@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+{% block title %}历史详情 - 开源威胁情报智能分级搜索平台{% endblock %}
+
+{% block content %}
+<div class="portal-page-wrap portal-detail-wrap">
+  <section class="portal-page-head portal-detail-head">
+    <div>
+      <div class="portal-page-kicker">Threat Intelligence Search Platform</div>
+      <div class="portal-page-title">历史记录详情</div>
+      <div class="portal-page-desc">
+        展示该次查询保存的结果快照。
+      </div>
+    </div>
+    <div class="portal-detail-head-actions">
+      <a href="/history" class="portal-admin-btn portal-admin-btn-light">返回查询历史</a>
+    </div>
+  </section>
+
+  <section class="history-hero-card">
+    <div class="history-hero-main">
+      <div class="history-hero-label">查询内容</div>
+      <div class="history-hero-value">{{ history.query_text }}</div>
+      <div class="history-hero-meta">
+        <span>类型：{{ history.query_type }}</span>
+        <span>查询时间：{{ history.queried_at_display }}</span>
+        <span>来源数：{{ history.source_count }}</span>
+      </div>
+    </div>
+
+    <div class="history-hero-side">
+      <div class="history-risk-label">综合判定</div>
+      <div class="history-risk-value
+        {% if history.overall_severity == 'high' %}risk-high
+        {% elif history.overall_severity == 'medium' %}risk-medium
+        {% elif history.overall_severity == 'low' %}risk-low
+        {% else %}risk-unknown{% endif %}
+      ">
+        {% if history.overall_severity == 'high' %}
+          高危
+        {% elif history.overall_severity == 'medium' %}
+          中危
+        {% elif history.overall_severity == 'low' %}
+          低危
+        {% else %}
+          未知
+        {% endif %}
+      </div>
+    </div>
+  </section>
+
+  <section class="history-metric-grid">
+    <div class="history-metric-card">
+      <div class="history-metric-label">结果数量</div>
+      <div class="history-metric-value">{{ history.result_count }}</div>
+    </div>
+    <div class="history-metric-card">
+      <div class="history-metric-label">缓存命中</div>
+      <div class="history-metric-value">{{ "是" if history.cache_hit else "否" }}</div>
+    </div>
+    <div class="history-metric-card">
+      <div class="history-metric-label">指标类型</div>
+      <div class="history-metric-value">{{ history.query_type }}</div>
+    </div>
+    <div class="history-metric-card">
+      <div class="history-metric-label">查询时间</div>
+      <div class="history-metric-value history-metric-value-small">{{ history.queried_at_display }}</div>
+    </div>
+  </section>
+
+  <section class="portal-table-card">
+    <div class="portal-table-title">来源摘要</div>
+    <div class="portal-table-desc">
+      本次查询涉及的情报源如下。
+    </div>
+
+    <div class="history-source-chip-list">
+      {% if snapshot.get("sources", []) %}
+        {% for src in snapshot.get("sources", []) %}
+          <span class="portal-source-chip">{{ src }}</span>
+        {% endfor %}
+      {% else %}
+        <div class="portal-empty-inline">暂无来源信息。</div>
+      {% endif %}
+    </div>
+  </section>
+
+  <section class="portal-result-card">
+    <div class="portal-section-title">来源分析结果</div>
+    <div class="portal-section-subtitle">
+      逐个展示当次查询返回的来源结论与原始 JSON。
+    </div>
+
+    <div class="history-source-list">
+      {% if results %}
+        {% for item in results %}
+        <article class="history-source-card">
+          <div class="history-source-top">
+            <div class="history-source-main">
+              <div class="history-source-name">{{ item.source_name }}</div>
+              <div class="history-source-meta">
+                <span>类型：{{ item.indicator_type }}</span>
+                <span>获取：{{ item.fetched_at_display or "-" }}</span>
+                <span>过期：{{ item.expires_at_display or "-" }}</span>
+              </div>
+            </div>
+
+            <div class="history-source-tags">
+              {% if item.severity == 'high' %}
+                <span class="badge badge-danger">高危</span>
+              {% elif item.severity == 'medium' %}
+                <span class="badge badge-warn">中危</span>
+              {% elif item.severity == 'low' %}
+                <span class="badge badge-success">低危</span>
+              {% else %}
+                <span class="badge badge-muted">未知</span>
+              {% endif %}
+
+              <span class="badge badge-cache">
+                {{ "缓存" if item.cache_hit or item.cache else "外部源" }}
+              </span>
+            </div>
+          </div>
+
+          <div class="history-source-summary">
+            {{ item.summary or "-" }}
+          </div>
+
+          <details class="history-source-details">
+            <summary>查看原始 JSON</summary>
+            <pre class="code-block">{{ item.raw_json_pretty }}</pre>
+          </details>
+        </article>
+        {% endfor %}
+      {% else %}
+        <div class="portal-empty-inline">该历史记录没有保存可展示的来源详情。</div>
+      {% endif %}
+    </div>
+  </section>
+</div>
+{% endblock %}

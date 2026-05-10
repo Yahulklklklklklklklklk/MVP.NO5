@@ -1,0 +1,243 @@
+{% extends "base.html" %}
+{% block title %}情报源管理 - 开源威胁情报智能分级搜索平台{% endblock %}
+
+{% block content %}
+<section class="portal-page">
+  <div class="portal-page-kicker">Threat Intelligence Search Platform</div>
+  <h1 class="portal-page-title">情报源管理</h1>
+  <p class="portal-page-desc">
+    统一维护外部威胁情报源的启停、类型、接入地址与认证参数。
+  </p>
+
+  <div class="portal-stat-grid portal-stat-grid-3">
+    <article class="portal-stat-card">
+      <div class="portal-stat-label">情报源总数</div>
+      <div class="portal-stat-value">{{ sources|length if sources else 0 }}</div>
+    </article>
+    <article class="portal-stat-card">
+      <div class="portal-stat-label">启用中</div>
+      <div class="portal-stat-value">{{ enabled_count }}</div>
+    </article>
+    <article class="portal-stat-card">
+      <div class="portal-stat-label">禁用中</div>
+      <div class="portal-stat-value">{{ disabled_count }}</div>
+    </article>
+  </div>
+
+  <section class="portal-card">
+    <div class="portal-card-head">
+      <h2 class="portal-card-title">新增情报源</h2>
+      <p class="portal-card-desc">
+        Base URL 可留空，系统将使用适配器默认地址；优先级数值越小越靠前。
+      </p>
+    </div>
+
+    <form method="post" action="/admin/sources/add" class="portal-form">
+      <div class="portal-form-grid portal-form-grid-2">
+        <div class="portal-field">
+          <label class="portal-label">名称</label>
+          <input class="portal-input" type="text" name="name" placeholder="例如：VirusTotal" required>
+        </div>
+
+        <div class="portal-field">
+          <label class="portal-label">类型</label>
+          <select class="portal-select" name="source_type" required>
+            <option value="alienvault_otx">alienvault_otx</option>
+            <option value="abuseipdb">abuseipdb</option>
+            <option value="urlhaus">urlhaus</option>
+            <option value="circl_hashlookup">circl_hashlookup</option>
+            <option value="malwarebazaar">malwarebazaar</option>
+            <option value="virustotal">virustotal</option>
+            <option value="mock_feed">mock_feed</option>
+            <option value="misp">misp</option>
+          </select>
+        </div>
+
+        <div class="portal-field">
+          <label class="portal-label">Base URL</label>
+          <input class="portal-input" type="text" name="base_url" placeholder="可选，留空使用默认地址">
+        </div>
+
+        <div class="portal-field">
+          <label class="portal-label">API Key / Auth-Key</label>
+          <input class="portal-input" type="text" name="api_key" placeholder="可选">
+        </div>
+
+        <div class="portal-field">
+          <label class="portal-label">优先级</label>
+          <input class="portal-input" type="number" name="priority" value="100" min="1" step="1" required>
+        </div>
+
+        <div class="portal-field">
+          <label class="portal-label">超时时间（秒）</label>
+          <input class="portal-input" type="number" name="timeout_seconds" value="8" min="1" step="1" required>
+        </div>
+
+        <div class="portal-field">
+          <label class="portal-label">重试次数</label>
+          <input class="portal-input" type="number" name="retry_times" value="0" min="0" step="1" required>
+        </div>
+
+        <div class="portal-field">
+          <label class="portal-label">是否启用</label>
+          <select class="portal-select" name="enabled" required>
+            <option value="true" selected>true</option>
+            <option value="false">false</option>
+          </select>
+        </div>
+
+        <div class="portal-field portal-field-full">
+          <label class="portal-label">备注</label>
+          <input class="portal-input" type="text" name="remark" placeholder="可选，用于标记用途、来源说明、团队备注等">
+        </div>
+      </div>
+
+      <div class="portal-form-actions">
+        <button class="portal-btn portal-btn-primary" type="submit">添加情报源</button>
+      </div>
+    </form>
+  </section>
+
+  <section class="portal-card">
+    <div class="portal-card-head">
+      <h2 class="portal-card-title">已配置情报源</h2>
+      <p class="portal-card-desc">
+        支持启用、禁用、在线编辑和删除。
+      </p>
+    </div>
+
+    {% if sources %}
+    <div class="portal-table-wrap">
+      <table class="portal-table">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>名称</th>
+            <th>类型</th>
+            <th>优先级</th>
+            <th>状态</th>
+            <th>Base URL</th>
+            <th>API Key</th>
+            <th>健康状态</th>
+            <th>备注</th>
+            <th>操作</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in sources %}
+          <tr>
+            <td>{{ item.id }}</td>
+            <td>{{ item.name }}</td>
+            <td>{{ item.source_type }}</td>
+            <td>{{ item.priority if item.priority is defined else 100 }}</td>
+            <td>{% if item.enabled %}启用{% else %}禁用{% endif %}</td>
+            <td style="max-width: 220px; word-break: break-word;">{{ item.base_url or "-" }}</td>
+            <td>{{ "已配置" if item.api_key else "未配置" }}</td>
+            <td>{{ item.last_status if item.last_status is defined and item.last_status else "unknown" }}</td>
+            <td style="max-width: 180px; word-break: break-word;">{{ item.remark if item.remark is defined and item.remark else "-" }}</td>
+            <td>
+              <form method="post" action="/admin/sources/{{ item.id }}/toggle" style="display:inline;">
+                <button class="portal-btn portal-btn-secondary" type="submit">
+                  {% if item.enabled %}禁用{% else %}启用{% endif %}
+                </button>
+              </form>
+
+              <button class="portal-btn portal-btn-secondary" type="button" onclick="toggleEditSource('{{ item.id }}')">
+                编辑
+              </button>
+
+              <form method="post" action="/admin/sources/{{ item.id }}/delete" style="display:inline;">
+                <button class="portal-btn portal-btn-danger" type="submit">删除</button>
+              </form>
+            </td>
+          </tr>
+
+          <tr id="edit-source-{{ item.id }}" style="display:none;">
+            <td colspan="10">
+              <form method="post" action="/admin/sources/{{ item.id }}/update" class="portal-form portal-inline-form">
+                <div class="portal-form-grid portal-form-grid-2">
+                  <div class="portal-field">
+                    <label class="portal-label">名称</label>
+                    <input class="portal-input" type="text" name="name" value="{{ item.name }}" required>
+                  </div>
+
+                  <div class="portal-field">
+                    <label class="portal-label">类型</label>
+                    <select class="portal-select" name="source_type" required>
+                      <option value="alienvault_otx" {% if item.source_type == "alienvault_otx" %}selected{% endif %}>alienvault_otx</option>
+                      <option value="abuseipdb" {% if item.source_type == "abuseipdb" %}selected{% endif %}>abuseipdb</option>
+                      <option value="urlhaus" {% if item.source_type == "urlhaus" %}selected{% endif %}>urlhaus</option>
+                      <option value="circl_hashlookup" {% if item.source_type == "circl_hashlookup" %}selected{% endif %}>circl_hashlookup</option>
+                      <option value="malwarebazaar" {% if item.source_type == "malwarebazaar" %}selected{% endif %}>malwarebazaar</option>
+                      <option value="virustotal" {% if item.source_type == "virustotal" %}selected{% endif %}>virustotal</option>
+                      <option value="mock_feed" {% if item.source_type == "mock_feed" %}selected{% endif %}>mock_feed</option>
+                      <option value="misp" {% if item.source_type == "misp" %}selected{% endif %}>misp</option>
+                    </select>
+                  </div>
+
+                  <div class="portal-field">
+                    <label class="portal-label">Base URL</label>
+                    <input class="portal-input" type="text" name="base_url" value="{{ item.base_url or '' }}">
+                  </div>
+
+                  <div class="portal-field">
+                    <label class="portal-label">API Key / Auth-Key</label>
+                    <input class="portal-input" type="text" name="api_key" value="{{ item.api_key or '' }}">
+                  </div>
+
+                  <div class="portal-field">
+                    <label class="portal-label">优先级</label>
+                    <input class="portal-input" type="number" name="priority" value="{{ item.priority if item.priority is defined else 100 }}" min="1" step="1" required>
+                  </div>
+
+                  <div class="portal-field">
+                    <label class="portal-label">超时时间（秒）</label>
+                    <input class="portal-input" type="number" name="timeout_seconds" value="{{ item.timeout_seconds if item.timeout_seconds is defined else 8 }}" min="1" step="1" required>
+                  </div>
+
+                  <div class="portal-field">
+                    <label class="portal-label">重试次数</label>
+                    <input class="portal-input" type="number" name="retry_times" value="{{ item.retry_times if item.retry_times is defined else 0 }}" min="0" step="1" required>
+                  </div>
+
+                  <div class="portal-field">
+                    <label class="portal-label">是否启用</label>
+                    <select class="portal-select" name="enabled" required>
+                      <option value="true" {% if item.enabled %}selected{% endif %}>true</option>
+                      <option value="false" {% if not item.enabled %}selected{% endif %}>false</option>
+                    </select>
+                  </div>
+
+                  <div class="portal-field portal-field-full">
+                    <label class="portal-label">备注</label>
+                    <input class="portal-input" type="text" name="remark" value="{{ item.remark if item.remark is defined and item.remark else '' }}">
+                  </div>
+                </div>
+
+                <div class="portal-form-actions">
+                  <button class="portal-btn portal-btn-primary" type="submit">保存修改</button>
+                  <button class="portal-btn portal-btn-secondary" type="button" onclick="toggleEditSource('{{ item.id }}')">取消</button>
+                </div>
+              </form>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="portal-empty-state">暂无情报源配置。</div>
+    {% endif %}
+  </section>
+</section>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  function toggleEditSource(sourceId) {
+    const row = document.getElementById(`edit-source-${sourceId}`);
+    if (!row) return;
+    row.style.display = row.style.display === "none" ? "table-row" : "none";
+  }
+</script>
+{% endblock %}

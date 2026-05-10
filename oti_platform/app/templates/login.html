@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>登录 - 开源威胁情报智能分级搜索平台</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body class="portal-login-body">
+  <header class="site-header">
+    <div class="site-header-inner">
+      <div class="site-brand">
+        <div class="site-brand-logo">TI</div>
+        <div class="site-brand-text">
+          <div class="site-brand-title">威胁情报搜索平台</div>
+          <div class="site-brand-subtitle">Threat Intelligence Search</div>
+        </div>
+      </div>
+
+      <nav class="site-nav">
+        <a class="site-nav-link active" href="/login">首页</a>
+      </nav>
+
+      <div class="site-user">
+        <a class="site-user-login" href="/login">登录</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="portal-login-main">
+    <section class="portal-login-hero">
+      <div class="portal-login-title-wrap">
+        <div class="portal-login-title-cn">开源威胁情报智能分级搜索平台</div>
+        <div class="portal-login-title-desc">
+          支持威胁指标查询、多源情报聚合、查询历史追踪、情报源管理、用户管理与审计日志。
+        </div>
+      </div>
+
+      <div class="portal-login-card">
+        <div class="portal-login-card-head">
+          <div class="portal-login-card-title">用户登录</div>
+          <div class="portal-login-card-desc">请输入用户名和密码进入平台。</div>
+        </div>
+
+        {% if error %}
+        <div class="alert alert-danger">{{ error }}</div>
+        {% endif %}
+
+        <form method="post" action="/login" class="portal-login-form">
+          <div class="portal-field">
+            <label>用户名</label>
+            <input class="portal-input" type="text" name="username" placeholder="请输入用户名" required>
+          </div>
+
+          <div class="portal-field">
+            <label>密码</label>
+            <input class="portal-input" type="password" name="password" placeholder="请输入密码" required>
+          </div>
+
+          <button class="portal-login-submit" type="submit">登录系统</button>
+        </form>
+      </div>
+
+      <div class="portal-login-footer-note">
+        适用于 IP、域名、URL、MD5、SHA1、SHA256 等指标的统一检索与聚合分析。
+      </div>
+    </section>
+  </main>
+</body>
+</html>

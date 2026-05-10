@@ -1,0 +1,170 @@
+{% extends "base.html" %}
+{% block title %}用户管理 - 开源威胁情报智能分级搜索平台{% endblock %}
+
+{% block content %}
+<section class="portal-page">
+  <div class="portal-page-kicker">Threat Intelligence Search Platform</div>
+  <h1 class="portal-page-title">用户管理</h1>
+  <p class="portal-page-desc">
+    统一维护平台用户、角色权限与后台管理入口。
+  </p>
+
+  <div class="portal-stat-grid portal-stat-grid-3">
+    <article class="portal-stat-card">
+      <div class="portal-stat-label">用户总数</div>
+      <div class="portal-stat-value">{{ users|length if users else 0 }}</div>
+    </article>
+    <article class="portal-stat-card">
+      <div class="portal-stat-label">管理员数</div>
+      <div class="portal-stat-value">
+        {{ users | selectattr("role", "equalto", "admin") | list | length if users else 0 }}
+      </div>
+    </article>
+    <article class="portal-stat-card">
+      <div class="portal-stat-label">分析员数</div>
+      <div class="portal-stat-value">
+        {{ users | selectattr("role", "equalto", "analyst") | list | length if users else 0 }}
+      </div>
+    </article>
+  </div>
+
+  <section class="portal-card">
+    <div class="portal-card-head">
+      <h2 class="portal-card-title">新增用户</h2>
+      <p class="portal-card-desc">
+        创建新账号并分配角色，后续可在列表中继续修改。
+      </p>
+    </div>
+
+    <form method="post" action="/admin/users/add" class="portal-form">
+      <div class="portal-form-grid portal-form-grid-2">
+        <div class="portal-field">
+          <label class="portal-label">用户名</label>
+          <input class="portal-input" type="text" name="username" placeholder="请输入用户名" required>
+        </div>
+
+        <div class="portal-field">
+          <label class="portal-label">密码</label>
+          <input class="portal-input" type="password" name="password" placeholder="请输入密码" required>
+        </div>
+
+        <div class="portal-field">
+          <label class="portal-label">角色</label>
+          <select class="portal-select" name="role" required>
+            <option value="analyst" selected>analyst</option>
+            <option value="admin">admin</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="portal-form-actions">
+        <button class="portal-btn portal-btn-primary" type="submit">新增用户</button>
+      </div>
+    </form>
+  </section>
+
+  <section class="portal-card">
+    <div class="portal-card-head">
+      <h2 class="portal-card-title">用户列表</h2>
+      <p class="portal-card-desc">
+        支持在线修改用户名、角色和密码，也可删除指定用户。
+      </p>
+    </div>
+
+    {% if users %}
+    <div class="portal-table-wrap">
+      <table class="portal-table">
+        <thead>
+          <tr>
+            <th class="col-small">ID</th>
+            <th class="col-medium">用户名</th>
+            <th class="col-medium">角色</th>
+            <th class="col-time">创建时间</th>
+            <th class="col-actions">操作</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in users %}
+          <tr>
+            <td class="col-small">{{ item.id }}</td>
+            <td class="col-medium">{{ item.username }}</td>
+            <td class="col-medium">
+              {% if item.role == "admin" %}
+                <span class="portal-badge portal-badge-warning">admin</span>
+              {% elif item.role == "analyst" %}
+                <span class="portal-badge portal-badge-success">analyst</span>
+              {% else %}
+                <span class="portal-badge portal-badge-muted">{{ item.role }}</span>
+              {% endif %}
+            </td>
+            <td class="col-time">
+              {{ item.created_at_display if item.created_at_display is defined else item.created_at }}
+            </td>
+            <td class="col-actions">
+              <button
+                class="portal-btn portal-btn-secondary"
+                type="button"
+                onclick="toggleEditUser('{{ item.id }}')"
+              >
+                编辑
+              </button>
+
+              <form method="post" action="/admin/users/{{ item.id }}/delete" style="display:inline;">
+                <button class="portal-btn portal-btn-danger" type="submit">删除</button>
+              </form>
+            </td>
+          </tr>
+
+          <tr id="edit-user-{{ item.id }}" class="portal-edit-row" style="display:none;">
+            <td colspan="5">
+              <form method="post" action="/admin/users/{{ item.id }}/update" class="portal-form portal-inline-form">
+                <div class="portal-form-grid portal-form-grid-2">
+                  <div class="portal-field">
+                    <label class="portal-label">用户名</label>
+                    <input class="portal-input" type="text" name="username" value="{{ item.username }}" required>
+                  </div>
+
+                  <div class="portal-field">
+                    <label class="portal-label">新密码</label>
+                    <input class="portal-input" type="password" name="password" placeholder="留空则保持原密码不变">
+                  </div>
+
+                  <div class="portal-field">
+                    <label class="portal-label">角色</label>
+                    <select class="portal-select" name="role" required>
+                      <option value="admin" {% if item.role == "admin" %}selected{% endif %}>admin</option>
+                      <option value="analyst" {% if item.role == "analyst" %}selected{% endif %}>analyst</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="portal-form-actions">
+                  <button class="portal-btn portal-btn-primary" type="submit">保存修改</button>
+                  <button
+                    class="portal-btn portal-btn-secondary"
+                    type="button"
+                    onclick="toggleEditUser('{{ item.id }}')"
+                  >
+                    取消
+                  </button>
+                </div>
+              </form>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="portal-empty-state">当前暂无用户数据。</div>
+    {% endif %}
+  </section>
+<:contentReference[oaicite:1]{index=1}n toggleEditUser(userId) {
+    const row = document.getElementById(`edit-user-${userId}`);
+    if (!row) return;
+    row.style.display = row.style.display === "none" ? "table-ro
+::contentReference[oaicite:2]{index=2}
+" : "none";
+  }
+</script>
+{% endblock %}
